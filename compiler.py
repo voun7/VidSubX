@@ -102,7 +102,7 @@ def compile_program(device_name: str) -> None:
 
 def create_installer(device_name: str) -> None:
     version = AppPaths.version_file.read_text()
-    name = f"{AppPaths.exe_name}-{platform.system()}-{device_name}-v{version}"
+    name = f"{AppPaths.exe_name}-{platform.system()}-{device_name.upper()}-v{version}"
     inno_exe = Path(r"C:\Program Files\Inno Setup 7\ISCC.exe")
     if platform.system() == "Windows" and inno_exe.exists():
         cmd = [
