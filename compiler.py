@@ -2,7 +2,9 @@ import platform
 import shutil
 import site
 import subprocess
+import sys
 from datetime import timedelta
+from importlib.metadata import distributions
 from pathlib import Path
 from time import perf_counter
 
@@ -18,9 +20,15 @@ def install_requirements(device: str) -> None:
     run_command(['pip', 'install', '-r', f'requirements-{device}.txt'])
 
 
-def uninstall_requirements(device: str) -> None:
-    print(f"\nUninstalling {device} requirements...")
-    run_command(['pip', 'uninstall', '-r', f'requirements-{device}.txt', '-y'])
+def uninstall_all_packages() -> None:
+    print("\nUninstalling all packages...")
+    keep = {"pip", "setuptools", "wheel"}
+    packages = sorted({d.metadata["Name"] for d in distributions()
+                       if d.metadata["Name"] and d.metadata["Name"].lower() not in keep})
+    if packages:
+        subprocess.check_call([sys.executable, "-m", "pip", "uninstall", "-y", *packages])
+    else:
+        print("Nothing to uninstall.")
 
 
 def install_package(name: str) -> None:
@@ -70,7 +78,7 @@ def remove_compiler_leftovers() -> None:
     shutil.rmtree("dist")
 
 
-def compile_program(gpu_enabled: bool) -> None:
+def compile_program(device_name: str) -> None:
     cmd = [
         "pyinstaller",
         f"--add-data={AppPaths.icon_file}:{AppPaths.icon_file.parent.name}",
@@ -83,7 +91,7 @@ def compile_program(gpu_enabled: bool) -> None:
         "--noconfirm",
         "--clean",
     ]
-    if gpu_enabled:
+    if "gpu" in device_name:
         cmd.append("--collect-binaries=nvidia")
     if platform.system() == "Linux":
         cmd.append("--hidden-import=PIL._tkinter_finder")
@@ -92,9 +100,9 @@ def compile_program(gpu_enabled: bool) -> None:
     run_command(cmd)
 
 
-def create_installer(gpu_enabled: bool) -> None:
+def create_installer(device_name: str) -> None:
     version = AppPaths.version_file.read_text()
-    name = f"{AppPaths.exe_name}-{platform.system()}-{'GPU' if gpu_enabled else 'CPU'}-v{version}"
+    name = f"{AppPaths.exe_name}-{platform.system()}-{device_name}-v{version}"
     inno_exe = Path(r"C:\Program Files\Inno Setup 7\ISCC.exe")
     if platform.system() == "Windows" and inno_exe.exists():
         cmd = [
@@ -134,25 +142,30 @@ def check_for_gpu() -> bool:
     return gpu_supported
 
 
-def build_dist(gpu_enabled: bool) -> None:
+def build_dist(device_name: str) -> None:
     start_time = perf_counter()
     remove_site_pkg_tempdirs()
-    if gpu_enabled:
+    if "gpu" in device_name:
         if not check_for_gpu(): return
-        uninstall_requirements("cpu")
-        install_requirements("gpu")
-    else:
-        uninstall_requirements("gpu")
-        install_requirements("cpu")
+    uninstall_all_packages()
+    install_requirements(device_name)
     install_package("pyinstaller==6.22.3")
     download_all_models()
     remove_non_onnx_models()
-    compile_program(gpu_enabled)
-    create_installer(gpu_enabled)
+    compile_program(device_name)
+    create_installer(device_name)
     remove_compiler_leftovers()
     print(f"\nCompilation Duration: {timedelta(seconds=round(perf_counter() - start_time))}")
 
 
-if __name__ == '__main__':
-    build_dist(gpu_enabled=False)
-    build_dist(gpu_enabled=True)
+def main() -> None:
+    """
+    Preferable run the build_dist function one at a time and recreate the virtual environment after each run.
+    """
+    # build_dist("cpu")
+    # build_dist("gpu-c12")
+    build_dist("gpu-c13")
+
+
+if __name__ == "__main__":
+    main()
