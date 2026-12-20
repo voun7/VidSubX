@@ -48,10 +48,16 @@ installed. The program will not start without it.
 
 **Install packages**
 
-For GPU
+For GPU (CUDA 13)
 
 ```
-pip install -r requirements-gpu.txt
+pip install -r requirements-gpu-c13.txt
+```
+
+For GPU (CUDA 12)
+
+```
+pip install -r requirements-gpu-c12.txt
 ```
 
 For CPU

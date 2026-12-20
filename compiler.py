@@ -95,7 +95,7 @@ def compile_program(gpu_enabled: bool) -> None:
 def create_installer(gpu_enabled: bool) -> None:
     version = AppPaths.version_file.read_text()
     name = f"{AppPaths.exe_name}-{platform.system()}-{'GPU' if gpu_enabled else 'CPU'}-v{version}"
-    inno_exe = Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe")
+    inno_exe = Path(r"C:\Program Files\Inno Setup 7\ISCC.exe")
     if platform.system() == "Windows" and inno_exe.exists():
         cmd = [
             str(inno_exe),
@@ -144,7 +144,7 @@ def build_dist(gpu_enabled: bool) -> None:
     else:
         uninstall_requirements("gpu")
         install_requirements("cpu")
-    install_package("pyinstaller==6.19.0")
+    install_package("pyinstaller==6.22.3")
     download_all_models()
     remove_non_onnx_models()
     compile_program(gpu_enabled)
